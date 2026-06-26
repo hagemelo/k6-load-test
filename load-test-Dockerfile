@@ -1,0 +1,9 @@
+FROM grafana/k6:0.35.0
+USER 12345
+WORKDIR /home/k6
+
+
+COPY load-test-config.json /home/k6
+COPY load-test.js /home/k6
+COPY data.csv /home/k6
+
