@@ -1,0 +1,55 @@
+version: "3.4"
+networks:
+  loadTestNetworks:
+    driver: bridge
+services:
+  load-test:
+    image: load-test
+    build:
+      context: .
+      dockerfile: load-test-Dockerfile
+      args:
+        - CODEARTIFACT_TOKEN
+    networks:
+      - loadTestNetworks
+    command:
+      [
+        "npx",
+        "k6",
+        "run",
+        "--out",
+        "statsd",
+        "--config",
+        "load-test-config.json",
+        "load-test.js",
+      ]
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    ports:
+      - "6565:6565"
+    depends_on:
+      - datadog
+    environment:
+      - STATSD_ADDR=datadog:8125
+      - DD_AGENT_HOST=datadog
+      - K6_STATSD_ENABLE_TAGS=true
+      - K6_STATSD_ADDR=datadog:8125
+  datadog:
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    container_name: datadog
+    image: datadog/agent:latest
+    networks:
+      - loadTestNetworks
+    ports:
+      - "8125:8125/udp"
+    environment:
+      - DD_API_KEY=aaaaaaaaaaaaaaaaaaaaaaaaa
+      - DD_SITE=datadoghq.com
+      - DD_DOGSTATSD_NON_LOCAL_TRAFFIC=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /proc/:/host/proc/:ro
+      - /sys/fs/cgroup:/host/sys/fs/cgroup:ro
